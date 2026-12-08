@@ -115,8 +115,8 @@ A kind is reported on its 1st, 10th, 100th… occurrence in a launch.
 ## Tests
 
 - `test/host.sh` builds the core and the whole extension on Linux with the engine and the network replaced by mocks
-  (`test/host_sdk.h`; the JSON encoder is the engine's own, `lua_cjson.c` of Defold 1.14.1) and runs 206 checks of
-  the core and 153 of the Lua API on Lua 5.1 and LuaJIT, then both again under ASan and UBSan.
+  (`test/host_sdk.h`; the JSON encoder is the engine's own, `lua_cjson.c` of Defold 1.14.1) and runs 208 checks of
+  the core and 159 of the Lua API on Lua 5.1 and LuaJIT, then both again under ASan and UBSan.
 - `test/e2e.sh` adds the page script in node (46 checks) and runs the example against a stand-in server
   (`tools/mock_server.js`) on headless Linux and in headless Chromium (33 checks): the queue while offline, closed
   tabs, no duplicates. Checked on Defold 1.14.1 on Linux and in HTML5; Android, iOS and Windows builds compile.
