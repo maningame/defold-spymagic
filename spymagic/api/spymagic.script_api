@@ -1,0 +1,166 @@
+- name: spymagic
+  type: table
+  desc: "SpyMagic analytics (maningame/defold-spymagic). Events wait in a queue saved on disk and go in batches from the extension itself, so unloading scenes or closing the app loses nothing. Calls never raise errors: they return false and the reason."
+  members:
+
+  - name: CONSENT_PENDING
+    type: number
+    desc: "The player has not decided yet: events wait in memory, nothing is sent or saved."
+
+  - name: CONSENT_GRANTED
+    type: number
+    desc: "Default. Events are collected, saved and sent."
+
+  - name: CONSENT_DENIED
+    type: number
+    desc: "Nothing is collected; the queue and its file are erased."
+
+  - name: VERSION
+    type: string
+    desc: "SDK version, e.g. \"1.0.0\"."
+
+  - name: init
+    type: function
+    desc: "Starts the SDK and sends the init event (unless the web page already did with spymagic.start). Call it once from a script that lives the whole session; calling it again after sys.reboot with the same uuid only updates platform, user_id and consent. URL and token come from the [spymagic] section of game.project."
+    parameters:
+    - name: options
+      type: table
+      desc: "uuid (string, required): RFC 4122 version 1-5, the server ignores anything else. platform (number 0-127, default 0). user_id (number, default 0). consent (spymagic.CONSENT_*, default granted). detail (table): extra fields of the init event. cookies (boolean, web): send cookies, default from game.project. storage (string, native): file for the queue, default sys.get_save_file(<project title>, \"spymagic\"). url, token (string): override game.project."
+    return:
+    - name: ok
+      type: boolean
+    - name: error
+      type: string
+      desc: "Why it did not start."
+    examples:
+    - desc: |-
+        ```lua
+        spymagic.set_listener(function(self, kind, info)
+            print("spymagic", kind, info.count, info.message)
+        end)
+        spymagic.init({ uuid = device_uuid, platform = 16, detail = { language = "en" } })
+        ```
+
+  - name: track
+    type: function
+    desc: "Queues an event. The detail is encoded to JSON right away, so changing the table later changes nothing. Events go in batches: 30 at once, after 30 s, when the app goes to the background, or at once when urgent."
+    parameters:
+    - name: event
+      type: string
+      desc: "Name: 1-100 bytes of UTF-8, no control characters, no leading or trailing spaces."
+    - name: detail
+      type: table
+      optional: true
+      desc: "Fields of the event, up to 32 KB of JSON. NaN, infinity and sparse arrays are refused."
+    - name: urgent
+      type: boolean
+      optional: true
+      desc: "Send everything queued now instead of waiting for a batch."
+    return:
+    - name: ok
+      type: boolean
+    - name: error
+      type: string
+      desc: "Why the event was refused; also reported to the listener as invalid_event."
+    examples:
+    - desc: |-
+        ```lua
+        spymagic.track("level_up", { level = 5 })
+        spymagic.track("purchase", { offer = "pack_1" }, true)
+        ```
+
+  - name: register
+    type: function
+    desc: "A new player: creates the profile on the server. Sets the user id for the following events, puts it into detail.user_id and sends at once."
+    parameters:
+    - name: user_id
+      type: number
+      desc: "Positive integer."
+    - name: detail
+      type: table
+      optional: true
+    return:
+    - name: ok
+      type: boolean
+    - name: error
+      type: string
+
+  - name: auth
+    type: function
+    desc: "A returning player logged in. Sets the user id for the following events, puts it into detail.user_id and sends at once."
+    parameters:
+    - name: user_id
+      type: number
+      desc: "Positive integer."
+    - name: detail
+      type: table
+      optional: true
+    return:
+    - name: ok
+      type: boolean
+    - name: error
+      type: string
+
+  - name: set_user
+    type: function
+    desc: "User id for the following events, 0 after logout. Events already queued keep theirs."
+    parameters:
+    - name: user_id
+      type: number
+    return:
+    - name: ok
+      type: boolean
+    - name: error
+      type: string
+
+  - name: set_platform
+    type: function
+    desc: "Platform id for the following events, 0-127."
+    parameters:
+    - name: platform
+      type: number
+    return:
+    - name: ok
+      type: boolean
+    - name: error
+      type: string
+
+  - name: set_consent
+    type: function
+    desc: "The player's decision about analytics. Granted sends what waited in memory; denied erases the queue and its file."
+    parameters:
+    - name: consent
+      type: number
+      desc: "spymagic.CONSENT_PENDING, CONSENT_GRANTED or CONSENT_DENIED."
+    return:
+    - name: ok
+      type: boolean
+    - name: error
+      type: string
+
+  - name: set_enabled
+    type: function
+    desc: "The game's own switch: test builds, a flag from the game server. While off, new events are dropped and nothing is sent; the queue stays."
+    parameters:
+    - name: enabled
+      type: boolean
+
+  - name: flush
+    type: function
+    desc: "Sends everything queued now, e.g. before sys.reboot. Going to the background flushes by itself."
+
+  - name: set_listener
+    type: function
+    desc: "Problems the game may want in its own log. A kind is reported on its 1st, 10th, 100th... occurrence. Kinds: invalid_event, queue_overflow, rejected (4xx, batch dropped), server_error (5 failed attempts, batch dropped), unauthorized (wrong token, sending stopped), storage_error."
+    parameters:
+    - name: listener
+      type: function
+      desc: "function(self, kind, info): info.count, info.message. nil removes it."
+
+  - name: get_stats
+    type: function
+    desc: "Queue state for a debug screen."
+    return:
+    - name: stats
+      type: table
+      desc: "started, queued, in_flight, sent, dropped, failures, retry_in (seconds), last_status (HTTP status of the last answer, 0 for none or no network)."

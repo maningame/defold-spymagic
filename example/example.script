@@ -1,0 +1,128 @@
+-- Every spymagic call on one screen. Click to send an event, the screen shows the queue.
+--
+-- End-to-end run against tools/mock_server.js (test/e2e.sh):
+--   <engine> --config=test.e2e=<step> --config=spymagic.url=http://127.0.0.1:<port>/track/
+-- step "send": events reach the server; step "offline": the server is down, the queue is saved and the
+-- next run with step "resend" delivers it. Exit code 0 means the step passed.
+
+local UUID_FILE = sys.get_save_file("defold-spymagic", "example_uuid")
+
+-- A device id that survives restarts: uuid v4 from math.random is enough for an example
+local function device_uuid()
+	-- The web test starts the page with this uuid before the engine (test/web/e2e.js)
+	local fixed = sys.get_config_string("test.uuid", "")
+
+	if fixed ~= "" then
+		return fixed
+	end
+
+	local saved = sys.load(UUID_FILE)
+
+	if saved.uuid then
+		return saved.uuid
+	end
+
+	math.randomseed(os.time())
+	local bytes = {}
+
+	for i = 1, 16 do
+		bytes[i] = math.random(0, 255)
+	end
+
+	bytes[7] = bytes[7] % 16 + 0x40
+	bytes[9] = bytes[9] % 64 + 0x80
+	local uuid = string.format("%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x", unpack(bytes))
+	sys.save(UUID_FILE, { uuid = uuid })
+	return uuid
+end
+
+local function finish(self, ok, message)
+	message = message .. ", last answer " .. spymagic.get_stats().last_status
+	print((ok and "E2E OK " or "E2E FAIL ") .. self.step .. ": " .. message)
+	sys.exit(ok and 0 or 1)
+end
+
+local function e2e_update(self, dt)
+	self.time = self.time + dt
+	local stats = spymagic.get_stats()
+
+	if self.step == "send" or self.step == "resend" then
+		if stats.queued == 0 and not stats.in_flight and stats.sent >= self.expected then
+			finish(self, true, stats.sent .. " sent")
+		elseif self.time > 20 then
+			finish(self, false, "queued " .. stats.queued .. ", sent " .. stats.sent)
+		end
+	elseif self.step == "offline" then
+		-- The server answers 503: the batch stays, waits for the backoff and is on disk when we quit
+		if stats.failures >= 1 and stats.queued >= self.expected then
+			finish(self, true, stats.queued .. " kept after " .. stats.failures .. " failures")
+		elseif self.time > 20 then
+			finish(self, false, "queued " .. stats.queued .. ", failures " .. stats.failures)
+		end
+	end
+end
+
+function init(self)
+	msg.post(".", "acquire_input_focus")
+	self.step = sys.get_config_string("test.e2e", "")
+	self.time = 0
+	self.reports = {}
+
+	spymagic.set_listener(function(_, kind, info)
+		print("spymagic report", kind, info.count, info.message)
+		table.insert(self.reports, kind .. ": " .. info.message)
+	end)
+
+	local ok, err = spymagic.init({
+		uuid = device_uuid(),
+		platform = 0,
+		detail = { language = sys.get_sys_info().language },
+	})
+	print("spymagic.init", ok, err)
+
+	spymagic.track("example_open", { step = self.step })
+	spymagic.track("level_up", { level = 5, coins = 120 })
+	spymagic.register(sys.get_config_int("test.user_id", 1001), { name = "player" })
+	spymagic.track("bad name ", nil)
+	spymagic.track("nan", { value = 0 / 0 })
+	spymagic.track("purchase", { offer = "pack_1", price = 99 }, true)
+
+	-- init, example_open, level_up, register, purchase; the step "resend" also has the saved ones
+	self.expected = 5
+end
+
+function update(self, dt)
+	if self.step ~= "" then
+		e2e_update(self, dt)
+		return
+	end
+
+	local stats = spymagic.get_stats()
+	local lines = {
+		"SpyMagic " .. spymagic.VERSION .. "   click: spymagic.track(\"click\")",
+		"",
+		"started   " .. tostring(stats.started),
+		"queued    " .. stats.queued,
+		"in flight " .. tostring(stats.in_flight),
+		"sent      " .. stats.sent,
+		"dropped   " .. stats.dropped,
+		"failures  " .. stats.failures,
+		string.format("retry in  %.1f s", stats.retry_in),
+		"",
+		"reports:",
+	}
+
+	for i = math.max(1, #self.reports - 6), #self.reports do
+		table.insert(lines, self.reports[i])
+	end
+
+	for i, line in ipairs(lines) do
+		msg.post("@render:", "draw_debug_text", { text = line, position = vmath.vector3(20, 620 - i * 22, 0), color = vmath.vector4(1, 1, 1, 1) })
+	end
+end
+
+function on_input(self, action_id, action)
+	if action_id == hash("touch") and action.pressed then
+		spymagic.track("click", { x = math.floor(action.x), y = math.floor(action.y) })
+	end
+end

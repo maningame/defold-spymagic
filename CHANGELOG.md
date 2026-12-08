@@ -1,0 +1,15 @@
+# Changelog
+
+## 1.0.0 — unreleased
+
+First release.
+
+- `spymagic.init`, `track`, `register`, `auth`, `set_user`, `set_platform`, `set_consent`, `set_enabled`, `flush`,
+  `set_listener`, `get_stats`; `CONSENT_PENDING`, `CONSENT_GRANTED`, `CONSENT_DENIED`, `VERSION`.
+- Native core on every platform: a queue saved on disk, batches of up to 30 events and 60 KB, retries with backoff,
+  consent, reports to a listener. Events are checked by the rules of the SpyMagic server before they are queued.
+- Android, iOS and desktop send from a thread of their own over the engine TLS sockets and send and save the queue
+  when the app goes to the background.
+- HTML5: the page script collects events before the engine starts, sends with `keepalive` when the tab is hidden and
+  hands queues of closed tabs to the next one.
+- Defold 1.14.1 and newer.

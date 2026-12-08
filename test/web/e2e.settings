@@ -1,0 +1,7 @@
+[spymagic]
+url = http://127.0.0.1:8790/track/
+token = 1.test
+
+[test]
+e2e = web
+uuid = a3bb189e-8bf9-4888-9912-ace4e6543002

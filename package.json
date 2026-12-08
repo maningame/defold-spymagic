@@ -1,0 +1,11 @@
+{
+  "name": "defold-spymagic-tests",
+  "private": true,
+  "description": "Tests of defold-spymagic: page script in node, web end-to-end in headless Chromium",
+  "scripts": {
+    "test": "node test/web/page_test.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.57.0"
+  }
+}
