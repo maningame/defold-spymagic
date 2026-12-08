@@ -72,7 +72,7 @@ spymagic.auth(user_id)                      -- вернувшийся, уход�
 
 | Функция | Что делает |
 |---|---|
-| `spymagic.init(options)` | Запуск и событие `init`. `uuid` (обязателен), `platform` 0–127, `user_id`, `consent`, `detail` (поля init), `cookies`, `storage` (файл очереди), `url`, `token` |
+| `spymagic.init(options)` | Запуск и событие `init`. `uuid` (обязателен), `platform` 0–127, `user_id`, `consent`, `detail` (поля init), `send_init`, `cookies`, `storage` (файл очереди), `url`, `token` |
 | `spymagic.track(event, [detail], [urgent])` | Событие в очередь; `urgent` отправляет очередь сразу |
 | `spymagic.register(user_id, [detail])` | Новый игрок: заводит профиль на сервере, уходит сразу |
 | `spymagic.auth(user_id, [detail])` | Вернувшийся игрок, уходит сразу |

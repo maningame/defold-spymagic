@@ -566,7 +566,7 @@
         return false
       }
 
-      state.uuid = uuid.toLowerCase()
+      state.uuid = uuid
       state.platform = platform
       state.user_id = user_id
 

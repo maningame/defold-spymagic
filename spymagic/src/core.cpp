@@ -272,7 +272,9 @@ bool Core::Start(const char* uuid, int platform, uint64_t user_id, double now, s
         return false;
     }
 
-    memcpy(m_Uuid, normalized, sizeof(normalized));
+    // Sent as the game gave it: the server keys devices by this string, and games already have uppercase ids
+    memcpy(m_Uuid, uuid, sizeof(m_Uuid) - 1);
+    m_Uuid[36] = 0;
     m_Platform = platform;
     m_UserId = user_id;
     m_Started = true;

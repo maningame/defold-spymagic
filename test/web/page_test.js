@@ -114,7 +114,7 @@ async function testStart() {
   check('init request', init.url === 'https://spymagic.test/track/' && init.init.method === 'POST' &&
     init.init.headers['Mig-Token'] === '7.token' && init.init.headers['Content-Type'] === 'application/json' &&
     init.init.keepalive === true && init.init.credentials === 'include')
-  check('envelope', init.body.format === 1 && init.body.uuid === UUID.toLowerCase() && init.body.platform === 5 &&
+  check('envelope', init.body.format === 1 && init.body.uuid === UUID && init.body.platform === 5 &&
     init.body.user_id === 0)
   const detail = init.body.events[0].detail
   check('init detail: page fields, the game may override', detail.inpoint === 'https://game.test/play?from=ad' &&

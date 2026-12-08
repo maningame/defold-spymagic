@@ -72,7 +72,7 @@ calls `spymagic.set_consent(spymagic.CONSENT_DENIED)` right there.
 
 | Function | What it does |
 |---|---|
-| `spymagic.init(options)` | Starts and sends `init`. `uuid` (required), `platform` 0–127, `user_id`, `consent`, `detail` (extra init fields), `cookies`, `storage` (queue file), `url`, `token` |
+| `spymagic.init(options)` | Starts and sends `init`. `uuid` (required), `platform` 0–127, `user_id`, `consent`, `detail` (extra init fields), `send_init`, `cookies`, `storage` (queue file), `url`, `token` |
 | `spymagic.track(event, [detail], [urgent])` | Queues an event; `urgent` sends everything queued now |
 | `spymagic.register(user_id, [detail])` | A new player: creates the profile on the server, sent at once |
 | `spymagic.auth(user_id, [detail])` | A returning player, sent at once |

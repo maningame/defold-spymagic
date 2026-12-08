@@ -482,7 +482,7 @@ static void OnPageAdopt(const char* queue)
 }
 #endif
 
-// spymagic.init({ uuid, platform, user_id, consent, detail, url, token, cookies, storage })
+// spymagic.init({ uuid, platform, user_id, consent, detail, send_init, url, token, cookies, storage })
 static int Init(lua_State* L)
 {
     Context* c = g_Context;
@@ -524,6 +524,11 @@ static int Init(lua_State* L)
     int cookies = lua_isnil(L, -1) ? -1 : (lua_toboolean(L, -1) ? 1 : 0);
     lua_pop(L, 1);
 
+    // false: the game sends init itself once it knows everything the server keeps from it (the platform)
+    lua_getfield(L, 1, "send_init");
+    bool send_init = lua_isnil(L, -1) || lua_toboolean(L, -1);
+    lua_pop(L, 1);
+
     lua_getfield(L, 1, "detail");
     int detail = lua_istable(L, -1) ? lua_gettop(L) : 0;
 
@@ -537,8 +542,10 @@ static int Init(lua_State* L)
     if (c->core.IsStarted())
     {
         char normalized[37];
+        char started[37];
 
-        if (!uuid || !NormalizeUuid(uuid, normalized) || strcmp(normalized, c->core.GetUuid()) != 0)
+        if (!uuid || !NormalizeUuid(uuid, normalized) || !NormalizeUuid(c->core.GetUuid(), started) ||
+            strcmp(normalized, started) != 0)
         {
             lua_pop(L, 1);
             return Fail(L, "already started with another uuid");
@@ -621,7 +628,7 @@ static int Init(lua_State* L)
 #endif
     (void)storage;
 
-    if (!init_sent)
+    if (send_init && !init_sent)
     {
         // init: SDK fields first, the game's detail may override them
         lua_newtable(L);

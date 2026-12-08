@@ -5,7 +5,6 @@
 local M = {}
 
 local UUID = "6F1C2B3A-4D5E-4F60-8A7B-9C0D1E2F3A4B"
-local UUID_LOWER = UUID:lower()
 
 function M.run(log, dir)
 	local passed, failed = 0, 0
@@ -122,7 +121,7 @@ function M.run(log, dir)
 		check("init goes at once", #requests == 1)
 		local list, body = names(requests[1])
 		check("init event", list == "init", list)
-		check("envelope", body.format == 1 and body.uuid == UUID_LOWER and body.platform == 16 and body.user_id == 0)
+		check("envelope, uuid as given", body.format == 1 and body.uuid == UUID and body.platform == 16 and body.user_id == 0)
 		local event = body.events[1]
 		check("sid and time", event.sid == 1 and event.time == mock.wall())
 		check("detail: game fields override the SDK ones", event.detail.language == "ru" and event.detail.version == "game")
@@ -134,6 +133,19 @@ function M.run(log, dir)
 		check("user agent", settings.user_agent == "Host Game/2.3.4 SpyMagic/1.0.0 (unknown)", settings.user_agent)
 		check("cookies on by default", settings.cookies == true)
 		check("started", spymagic.get_stats().started == true)
+	end)
+
+	case("send_init false", function()
+		fresh()
+		check("init", spymagic.init({ uuid = UUID, send_init = false }))
+		mock.update(100)
+		check("no init event", #mock.requests() == 0)
+		spymagic.set_platform(9)
+		spymagic.track("init", { language = "en" }, true)
+		mock.update()
+		local list, body = names(mock.requests()[1])
+		check("the game's init with the platform it learned", list == "init" and body.platform == 9, list)
+		check("same uuid in lowercase is the same device", spymagic.init({ uuid = UUID:lower() }))
 	end)
 
 	case("init version and overrides", function()

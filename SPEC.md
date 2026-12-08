@@ -49,7 +49,9 @@ Backoff after a failed request: 5 s, doubling, at most 300 s. Any success resets
 ### Special events
 
 - `init` — once per launch. Creates the device record (`users_uuid`: platform, `inpoint`, `referer`, `version`)
-  and on the web sets the `mig_uid` cookie that links one player across our games. The SDK sends it itself.
+  and on the web sets the `mig_uid` cookie that links one player across our games. The server keeps the platform of
+  the first `init` of a device. The SDK sends it itself; a game that learns its platform later starts with
+  `send_init = false` and tracks `init` when it knows.
 - `register` — creates the player profile; needs a user id. Sent at once.
 - `auth` — login. The server does not create a profile from it; its cron does, and only from
   `detail.user_id`. The SDK puts the user id both into the request and into `detail.user_id`. Sent at once.
@@ -61,7 +63,7 @@ Done before an event enters the queue. A rejected event is dropped alone and rep
 
 | Field | Rule |
 |---|---|
-| uuid | `^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, case-insensitive, stored lowercase |
+| uuid | `^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, case-insensitive; sent as the game gave it, the server keys devices by this string |
 | event name | 1–100 bytes of valid UTF-8, no control characters, no leading or trailing spaces |
 | detail | absent or a table; encoded to JSON at once; valid UTF-8; at most 32 768 bytes |
 | platform | integer 0–127 (`users_uuid.platform` is `tinyint`) |

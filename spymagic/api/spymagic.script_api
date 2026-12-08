@@ -25,7 +25,7 @@
     parameters:
     - name: options
       type: table
-      desc: "uuid (string, required): RFC 4122 version 1-5, the server ignores anything else. platform (number 0-127, default 0). user_id (number, default 0). consent (spymagic.CONSENT_*, default granted). detail (table): extra fields of the init event. cookies (boolean, web): send cookies, default from game.project. storage (string, native): file for the queue, default sys.get_save_file(<project title>, \"spymagic\"). url, token (string): override game.project."
+      desc: "uuid (string, required): RFC 4122 version 1-5, the server ignores anything else; any case, sent as given. platform (number 0-127, default 0). user_id (number, default 0). consent (spymagic.CONSENT_*, default granted). detail (table): extra fields of the init event. send_init (boolean, default true): false when the game tracks init itself later, once it knows the platform (the server keeps the platform of a device's first init). cookies (boolean, web): send cookies, default from game.project. storage (string, native): file for the queue, default sys.get_save_file(<project title>, \"spymagic\"). url, token (string): override game.project."
     return:
     - name: ok
       type: boolean
