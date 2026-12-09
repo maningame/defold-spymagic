@@ -84,7 +84,7 @@ function M.run(log, dir)
 
 	case("module", function()
 		fresh()
-		check("version", spymagic.VERSION == "1.0.0")
+		check("version", spymagic.VERSION == "1.0.1")
 		check("consent constants", spymagic.CONSENT_PENDING == 0 and spymagic.CONSENT_GRANTED == 1 and spymagic.CONSENT_DENIED == 2)
 
 		for _, name in ipairs({ "init", "track", "register", "auth", "set_user", "set_platform", "set_consent",
@@ -130,7 +130,7 @@ function M.run(log, dir)
 		local settings = mock.settings()
 		check("default url", settings.url == "https://spymagic.pro/track/", settings.url)
 		check("token from game.project", settings.token == "5.secret")
-		check("user agent", settings.user_agent == "Host Game/2.3.4 SpyMagic/1.0.0 (unknown)", settings.user_agent)
+		check("user agent", settings.user_agent == "Host Game/2.3.4 SpyMagic/1.0.1 (unknown)", settings.user_agent)
 		check("cookies on by default", settings.cookies == true)
 		check("started", spymagic.get_stats().started == true)
 	end)
@@ -419,6 +419,37 @@ function M.run(log, dir)
 		spymagic.track("bg2")
 		mock.event("iconify")
 		check("desktop iconify saves too", (mock.file(storage) or ""):find("bg2", 1, true) ~= nil)
+	end)
+
+	case("listener replaced from inside", function()
+		fresh()
+		spymagic.init({ uuid = UUID })
+		local first, second = 0, 0
+		spymagic.set_listener(function()
+			first = first + 1
+			spymagic.set_listener(function()
+				second = second + 1
+			end)
+		end)
+		-- A repeated problem is reported the 1st, 10th and 100th time
+		local function invalid(times)
+			for _ = 1, times do
+				spymagic.track("")
+			end
+
+			mock.update()
+		end
+
+		invalid(1)
+		invalid(9)
+		check("the first listener once", first == 1, first)
+		check("the next report to the new one", second == 1, second)
+		spymagic.set_listener(function()
+			spymagic.set_listener(nil)
+		end)
+		invalid(90)
+		invalid(900)
+		check("a listener may remove itself", second == 1, second)
 	end)
 
 	case("reboot", function()

@@ -130,8 +130,11 @@ inline bool SetupCallback(LuaCallbackInfo* callback)
     return true;
 }
 
-inline void TeardownCallback(LuaCallbackInfo*)
+// Reads the callback, so ASan catches a teardown of one destroyed during the call
+inline void TeardownCallback(LuaCallbackInfo* callback)
 {
+    volatile int function = callback->m_Function;
+    (void)function;
 }
 
 inline int PCall(lua_State* L, int nargs, int nresults)

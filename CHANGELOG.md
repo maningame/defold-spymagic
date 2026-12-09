@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 — 2026-12-09
+
+- Fix: a listener that replaced or removed itself with `spymagic.set_listener` while it ran was destroyed in the
+  middle of its own call, and the engine then used freed memory. The old listener now lives until its call returns.
+
 ## 1.0.0 — 2026-12-08
 
 First release.

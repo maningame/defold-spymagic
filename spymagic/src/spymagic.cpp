@@ -19,6 +19,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <vector>
 
 #include "core.h"
 #include "platform.h"
@@ -27,7 +28,7 @@
 namespace spymagic
 {
 
-static const char* SDK_VERSION = "1.0.0";
+static const char* SDK_VERSION = "1.0.1";
 static const char* DEFAULT_URL = "https://spymagic.pro/track/";
 
 struct Context
@@ -37,9 +38,12 @@ struct Context
     std::string version;
     std::string title;
     dmScript::LuaCallbackInfo* listener;
+    // Listeners replaced while one of them runs: destroyed once it returns
+    std::vector<dmScript::LuaCallbackInfo*> retired;
+    bool dispatching;
     bool transport_ready;
 
-    Context() : listener(0), transport_ready(false) {}
+    Context() : listener(0), dispatching(false), transport_ready(false) {}
 };
 
 static Context* g_Context = 0;
@@ -111,13 +115,15 @@ static void DispatchReports()
     {
         dmLogWarning("%s (%u): %s", ReportKindName(report.kind), report.count, report.message.c_str());
 
-        if (!c->listener || !dmScript::IsCallbackValid(c->listener))
+        dmScript::LuaCallbackInfo* listener = c->listener;
+
+        if (!listener || !dmScript::IsCallbackValid(listener))
             continue;
 
-        lua_State* L = dmScript::GetCallbackLuaContext(c->listener);
+        lua_State* L = dmScript::GetCallbackLuaContext(listener);
         DM_LUA_STACK_CHECK(L, 0);
 
-        if (!dmScript::SetupCallback(c->listener))
+        if (!dmScript::SetupCallback(listener))
             continue;
 
         lua_pushstring(L, ReportKindName(report.kind));
@@ -126,8 +132,17 @@ static void DispatchReports()
         lua_setfield(L, -2, "count");
         lua_pushlstring(L, report.message.data(), report.message.size());
         lua_setfield(L, -2, "message");
+
+        // The listener may replace itself: it stays alive until the call is over
+        c->dispatching = true;
         dmScript::PCall(L, 3, 0);
-        dmScript::TeardownCallback(c->listener);
+        c->dispatching = false;
+        dmScript::TeardownCallback(listener);
+
+        for (size_t i = 0; i < c->retired.size(); ++i)
+            dmScript::DestroyCallback(c->retired[i]);
+
+        c->retired.clear();
     }
 }
 
@@ -359,7 +374,11 @@ static int SetListener(lua_State* L)
 
     if (c->listener)
     {
-        dmScript::DestroyCallback(c->listener);
+        if (c->dispatching)
+            c->retired.push_back(c->listener);
+        else
+            dmScript::DestroyCallback(c->listener);
+
         c->listener = 0;
     }
 
