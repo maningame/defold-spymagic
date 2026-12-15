@@ -5,7 +5,7 @@
 #
 #   test/e2e.sh
 #
-# Needs java, node, curl and `npm install` in the repository (playwright-core). BOB is bob.jar 1.14.1,
+# Needs java, node, curl and `npm install` in the repository (playwright-core). BOB is bob.jar 1.14.2,
 # CHROME a chrome-headless-shell (default: the newest in ~/.cache/ms-playwright). Temporary files go to WORK.
 
 set -eo pipefail
@@ -13,7 +13,7 @@ set -eo pipefail
 cd "$(dirname "$0")/.."
 
 WORK=${WORK:-/var/tmp/spymagic-test}
-BOB=${BOB:-$HOME/.cache/defold-cli/bob/1.14.1/bob.jar}
+BOB=${BOB:-$HOME/.cache/defold-cli/bob/1.14.2/bob.jar}
 BUILD_SERVER=${BUILD_SERVER:-https://build.defold.com}
 mkdir -p "$WORK"
 

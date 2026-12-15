@@ -14,7 +14,7 @@ set -eo pipefail
 cd "$(dirname "$0")/.."
 
 WORK=${WORK:-/var/tmp/spymagic-live}
-BOB=${BOB:-$HOME/.cache/defold-cli/bob/1.14.1/bob.jar}
+BOB=${BOB:-$HOME/.cache/defold-cli/bob/1.14.2/bob.jar}
 BUILD_SERVER=${BUILD_SERVER:-https://build.defold.com}
 URL=${SPYMAGIC_URL:-https://spymagic.pro/track/}
 TOKEN=${SPYMAGIC_TOKEN:-$(cat "$HOME/.config/spymagic/test-token" 2>/dev/null || true)}

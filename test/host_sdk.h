@@ -1,6 +1,6 @@
-// dmsdk stand-in for host tests (test/host.sh): Lua from the host, the engine's own JSON encoder
-// (lua_cjson.c of Defold 1.14.1, fetched by host.sh), a clock, game.project and the extension lifecycle
-// driven by the test harness (test/host/spymagic_host.cpp).
+// dmsdk stand-in for host tests (test/host.sh): Lua from the host, the engine's JSON encoder (lua_cjson.c of
+// Defold 1.14.1, fetched by host.sh; 1.14.2 has its own with the same refusals), a clock, game.project and the
+// extension lifecycle driven by the test harness (test/host/spymagic_host.cpp).
 #ifndef SPYMAGIC_HOST_SDK_H
 #define SPYMAGIC_HOST_SDK_H
 

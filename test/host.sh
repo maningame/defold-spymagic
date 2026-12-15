@@ -5,23 +5,27 @@
 #
 #   test/host.sh
 #
-# Needs g++, curl, git, lua5.1 with headers (liblua5.1-0-dev). The JSON encoder is the engine's own: lua_cjson.c
-# of Defold 1.14.1, fetched into $WORK. LuaJIT comes from LUAJIT_DIR (built src/luajit and headers) or is built
-# in $WORK. Temporary files go to WORK (/var/tmp/spymagic-test by default).
+# Needs g++, curl, git, lua5.1 with headers (liblua5.1-0-dev). The JSON encoder stands in for the engine's:
+# lua_cjson.c of Defold 1.14.1 (CJSON_FROM), fetched into $WORK. Defold 1.14.2 replaced lua-cjson with its own
+# encoder on the SIMD lexer of dlib, too tied to the engine to build here; it refuses the same values (NaN,
+# infinity, excessively sparse arrays, nesting over 1000), and test/e2e.sh runs the real one. LuaJIT comes from
+# LUAJIT_DIR (built src/luajit and headers) or is built in $WORK. Temporary files go to WORK
+# (/var/tmp/spymagic-test by default).
 
 set -e
 
 cd "$(dirname "$0")/.."
 
 WORK=${WORK:-/var/tmp/spymagic-test}
-DEFOLD=${DEFOLD:-1.14.1}
+CJSON_FROM=${CJSON_FROM:-1.14.1}
 mkdir -p "$WORK"
 
-CJSON=$WORK/cjson-$DEFOLD
+CJSON=$WORK/cjson-$CJSON_FROM
 if [ ! -f "$CJSON/lua_cjson.c" ]; then
   mkdir -p "$CJSON"
+  base=https://raw.githubusercontent.com/defold/defold/$CJSON_FROM/engine/script/src/luacjson
   for file in lua_cjson.c strbuf.c strbuf.h fpconv.c fpconv.h; do
-    curl -sSfL -o "$CJSON/$file" "https://raw.githubusercontent.com/defold/defold/$DEFOLD/engine/script/src/luacjson/$file"
+    curl -sSfL -o "$CJSON/$file" "$base/$file"
   done
 fi
 
