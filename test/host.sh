@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Host tests, no engine and no network: the core alone (test/host/core_test.cpp), then the whole extension as
 # a Lua module for Lua 5.1 and LuaJIT with the engine and the network replaced by mocks (test/host_sdk.h,
-# test/host/spymagic_host.cpp) running test/cases.lua, then both under ASan and UBSan.
+# test/host/spymagic_host.cpp) running test/cases.lua, then both under ASan and UBSan. The stand-in is Defold 1.14.2;
+# one more build with SPYMAGIC_HOST_LEGACY runs the cases on the declaration and events of 1.14.1.
 #
 #   test/host.sh
 #
@@ -63,6 +64,7 @@ build() { # build <dir> <Lua headers> [flags]: spymagic_host.so for that Lua
 build lua51 /usr/include/lua5.1
 build luajit "$LUAJIT_DIR/src"
 build asan /usr/include/lua5.1 $SANITIZE
+build legacy /usr/include/lua5.1 -DSPYMAGIC_HOST_LEGACY
 
 run() { # run <dir with spymagic_host.so> <interpreter...>
   local dir=$1
@@ -74,6 +76,8 @@ run() { # run <dir with spymagic_host.so> <interpreter...>
 run lua51 lua5.1
 run luajit "$LUAJIT"
 run luajit "$LUAJIT" -joff
+echo "== Defold 1.14.1 declaration and events"
+run legacy lua5.1
 
 echo "== ASan + UBSan, lua5.1"
 asan=$(g++ -print-file-name=libasan.so)

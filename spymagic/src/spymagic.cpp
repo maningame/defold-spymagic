@@ -15,6 +15,9 @@
 #include <dmsdk/sdk.h>
 #include <dmsdk/dlib/log.h>
 #include <dmsdk/dlib/time.h>
+#if defined(DM_DECLARE_EXTENSION_3)
+#include <dmsdk/engine/engine_event_gen.hpp>
+#endif
 #endif
 
 #include <stdlib.h>
@@ -28,7 +31,7 @@
 namespace spymagic
 {
 
-static const char* SDK_VERSION = "1.0.1";
+static const char* SDK_VERSION = "1.0.2";
 static const char* DEFAULT_URL = "https://spymagic.pro/track/";
 
 struct Context
@@ -790,6 +793,27 @@ static dmExtension::Result UpdateSpyMagic(dmExtension::Params* params)
     return dmExtension::RESULT_OK;
 }
 
+// Defold 1.14.2 declares extensions through a register callback and sends one generic engine event; 1.14.1 has
+// neither, and 1.14.2 warns about its legacy event callback. DM_DECLARE_EXTENSION_3 tells them apart.
+#if defined(DM_DECLARE_EXTENSION_3)
+#define SPYMAGIC_ENGINE_EVENTS 1
+#endif
+
+#if defined(SPYMAGIC_ENGINE_EVENTS)
+// Backgrounded apps may be killed without another frame: send and save now. Focus lost and minimized are what
+// 1.14.1 called DEACTIVATEAPP and ICONIFYAPP.
+static void OnEventSpyMagic(dmExtension::Params* params, dmhash_t event_id, const void* data, uint32_t data_size)
+{
+    (void)params;
+
+    if (event_id != dmEngine::EVENT_WINDOW || !data || data_size != sizeof(dmEngine::WindowEvent))
+        return;
+
+    dmEngine::WindowEventType type = ((const dmEngine::WindowEvent*)data)->m_Type;
+    if (type == dmEngine::WINDOW_EVENT_FOCUS_LOST || type == dmEngine::WINDOW_EVENT_MINIMIZED)
+        spymagic::Pump(true);
+}
+#else
 static void OnEventSpyMagic(dmExtension::Params* params, const dmExtension::Event* event)
 {
     (void)params;
@@ -798,6 +822,7 @@ static void OnEventSpyMagic(dmExtension::Params* params, const dmExtension::Even
     if (event->m_Event == dmExtension::EVENT_ID_ICONIFYAPP || event->m_Event == dmExtension::EVENT_ID_DEACTIVATEAPP)
         spymagic::Pump(true);
 }
+#endif
 
 // Also on sys.reboot: the Lua state goes away with the listener, the queue stays
 static dmExtension::Result FinalizeSpyMagic(dmExtension::Params* params)
@@ -829,5 +854,21 @@ static dmExtension::Result AppFinalizeSpyMagic(dmExtension::AppParams* params)
     return dmExtension::RESULT_OK;
 }
 
+#if defined(SPYMAGIC_ENGINE_EVENTS)
+// Runs before AppInitialize on every engine start, sys.reboot included
+static dmExtension::Result RegisterSpyMagic(dmExtension::HExtension extension)
+{
+    dmExtension::SetAppInitializeFn(extension, AppInitializeSpyMagic);
+    dmExtension::SetAppFinalizeFn(extension, AppFinalizeSpyMagic);
+    dmExtension::SetInitializeFn(extension, InitializeSpyMagic);
+    dmExtension::SetFinalizeFn(extension, FinalizeSpyMagic);
+    dmExtension::SetUpdateFn(extension, UpdateSpyMagic);
+    dmExtension::SetEventFn(extension, OnEventSpyMagic);
+    return dmExtension::RESULT_OK;
+}
+
+DM_DECLARE_EXTENSION(EXTENSION_NAME, RegisterSpyMagic, 0)
+#else
 DM_DECLARE_EXTENSION(EXTENSION_NAME, LIB_NAME, AppInitializeSpyMagic, AppFinalizeSpyMagic, InitializeSpyMagic,
                      UpdateSpyMagic, OnEventSpyMagic, FinalizeSpyMagic)
+#endif

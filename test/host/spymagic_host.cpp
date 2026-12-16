@@ -12,7 +12,12 @@
 
 #include "../../spymagic/src/platform.h"
 
+#if defined(SPYMAGIC_HOST_LEGACY)
 extern HostExtension g_HostExtension;
+#else
+extern HostExtensionDecl g_HostExtensionDecl;
+static HostExtension g_HostExtension;
+#endif
 extern "C" int lua_cjson_decode(lua_State* L, const char* json, size_t json_len, int options_index, int protected_mode,
                                 char* errbuf, size_t errbuf_len);
 
@@ -139,6 +144,11 @@ static int Launch(lua_State* L)
     if (g_Launched)
         return luaL_error(L, "already launched");
 
+#if !defined(SPYMAGIC_HOST_LEGACY)
+    g_HostExtension = HostExtension();
+    if (g_HostExtensionDecl.register_fn(&g_HostExtension) != dmExtension::RESULT_OK)
+        return luaL_error(L, "register failed");
+#endif
     dmExtension::AppParams app;
     app.m_ConfigFile = 0;
     g_HostExtension.app_initialize(&app);
@@ -159,6 +169,10 @@ static int Quit(lua_State* L)
     dmExtension::AppParams app;
     app.m_ConfigFile = 0;
     g_HostExtension.app_finalize(&app);
+#if !defined(SPYMAGIC_HOST_LEGACY)
+    if (g_HostExtensionDecl.unregister_fn)
+        g_HostExtensionDecl.unregister_fn(&g_HostExtension);
+#endif
     g_Launched = false;
     g_Sent.clear();
     g_Answers.clear();
@@ -198,10 +212,14 @@ static int AdvanceClock(lua_State* L)
     return 0;
 }
 
-// mock.event("deactivate" | "activate" | "iconify")
+// mock.event("deactivate" | "activate" | "iconify" | "resize" | "started"): the engine event of 1.14.2, or what
+// 1.14.1 sent for it (SPYMAGIC_HOST_LEGACY), nothing when it had none
 static int Event(lua_State* L)
 {
     const char* name = luaL_checkstring(L, 1);
+    dmExtension::Params params = Params();
+
+#if defined(SPYMAGIC_HOST_LEGACY)
     dmExtension::Event event;
 
     if (strcmp(name, "deactivate") == 0)
@@ -210,11 +228,41 @@ static int Event(lua_State* L)
         event.m_Event = dmExtension::EVENT_ID_ACTIVATEAPP;
     else if (strcmp(name, "iconify") == 0)
         event.m_Event = dmExtension::EVENT_ID_ICONIFYAPP;
+    else if (strcmp(name, "started") == 0)
+        event.m_Event = dmExtension::EVENT_ID_ENGINE_INITIALIZED;
+    else if (strcmp(name, "resize") == 0)
+        return 0;
     else
         return luaL_error(L, "unknown event %s", name);
 
-    dmExtension::Params params = Params();
     g_HostExtension.on_event(&params, &event);
+#else
+    if (strcmp(name, "started") == 0)
+    {
+        int state = 4; // ENGINE_STATE_INITIALIZED
+        g_HostExtension.on_event(&params, dmEngine::EVENT_STATE, &state, sizeof(state));
+        return 0;
+    }
+
+    dmEngine::WindowEvent event = dmEngine::WindowEvent();
+
+    if (strcmp(name, "deactivate") == 0)
+        event.m_Type = dmEngine::WINDOW_EVENT_FOCUS_LOST;
+    else if (strcmp(name, "activate") == 0)
+        event.m_Type = dmEngine::WINDOW_EVENT_FOCUS_GAINED;
+    else if (strcmp(name, "iconify") == 0)
+        event.m_Type = dmEngine::WINDOW_EVENT_MINIMIZED;
+    else if (strcmp(name, "resize") == 0)
+    {
+        event.m_Type = dmEngine::WINDOW_EVENT_RESIZED;
+        event.m_Data.m_Resized.m_Width = 1080;
+        event.m_Data.m_Resized.m_Height = 1920;
+    }
+    else
+        return luaL_error(L, "unknown event %s", name);
+
+    g_HostExtension.on_event(&params, dmEngine::EVENT_WINDOW, &event, sizeof(event));
+#endif
     return 0;
 }
 

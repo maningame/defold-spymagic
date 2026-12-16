@@ -27,7 +27,7 @@
 В `game.project` → **Project → Dependencies**, затем **Project → Fetch Libraries**:
 
 ```ini
-https://github.com/maningame/defold-spymagic/archive/refs/tags/1.0.1.zip
+https://github.com/maningame/defold-spymagic/archive/refs/tags/1.0.2.zip
 ```
 
 ## Быстрый старт
@@ -115,8 +115,9 @@ end)
 
 - `test/host.sh` собирает ядро и всё расширение на Linux, движок и сеть подменены заглушками (`test/host_sdk.h`;
   кодировщик JSON — `lua_cjson.c` из Defold 1.14.1: он был в движке до 1.14.2, где его сменил свой, отвергающий те же
-  значения). Прогоняет 208 проверок ядра и 163 проверки Lua-API
-  под Lua 5.1 и LuaJIT, потом то же под ASan и UBSan.
+  значения). Прогоняет 208 проверок ядра и 164 проверки Lua-API
+  под Lua 5.1 и LuaJIT, потом то же под ASan и UBSan, и ещё раз Lua-API на объявлении расширения и событиях
+  приложения из Defold 1.14.1.
 - `test/e2e.sh` добавляет скрипт страницы в node (46 проверок) и гоняет пример против заглушки сервера
   (`tools/mock_server.js`) на Linux без окна и в headless Chromium (33 проверки): очередь без сети, закрытые
   вкладки, отсутствие дублей. Проверено на Defold 1.14.1 и 1.14.2 под Linux и в HTML5; сборки Android, iOS и Windows

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 — 2026-12-16
+
+- Defold 1.14.2 no longer warns `Extension 'SpyMagic' uses deprecated FExtensionOnEvent and ExtensionEvent`: on
+  1.14.2 and newer the extension is declared through a register callback and listens to the generic engine events,
+  window focus lost and minimized send and save the queue as before. Defold 1.14.1 keeps the old declaration.
+
 ## 1.0.1 — 2026-12-09
 
 - Fix: a listener that replaced or removed itself with `spymagic.set_listener` while it ran was destroyed in the

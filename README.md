@@ -27,7 +27,7 @@ and a batch that failed goes again later.
 Add to `game.project` → **Project → Dependencies**, then **Project → Fetch Libraries**:
 
 ```ini
-https://github.com/maningame/defold-spymagic/archive/refs/tags/1.0.1.zip
+https://github.com/maningame/defold-spymagic/archive/refs/tags/1.0.2.zip
 ```
 
 ## Quick start
@@ -117,7 +117,8 @@ A kind is reported on its 1st, 10th, 100th… occurrence in a launch.
 - `test/host.sh` builds the core and the whole extension on Linux with the engine and the network replaced by mocks
   (`test/host_sdk.h`; the JSON encoder is `lua_cjson.c` of Defold 1.14.1, the engine's own until 1.14.2 replaced it
   with an encoder that refuses the same values) and runs 208 checks of
-  the core and 163 of the Lua API on Lua 5.1 and LuaJIT, then both again under ASan and UBSan.
+  the core and 164 of the Lua API on Lua 5.1 and LuaJIT, then both again under ASan and UBSan, and the Lua API once
+  more on the extension declaration and app events of Defold 1.14.1.
 - `test/e2e.sh` adds the page script in node (46 checks) and runs the example against a stand-in server
   (`tools/mock_server.js`) on headless Linux and in headless Chromium (33 checks): the queue while offline, closed
   tabs, no duplicates. Checked on Defold 1.14.1 and 1.14.2 on Linux and in HTML5; Android, iOS and Windows builds
